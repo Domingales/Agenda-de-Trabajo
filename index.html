@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Agenda Trabajo</title>
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-title">
+      <div class="app-badge">AT</div>
+      <div>
+        <div class="app-name">Agenda Trabajo</div>
+        <div class="app-subtitle">Notas, tareas, fotos y backup</div>
+      </div>
+    </div>
+
+    <nav class="app-actions" aria-label="Acciones principales">
+      <button class="btn" id="btnNew" type="button">Nuevo registro</button>
+      <button class="btn" id="btnSearch" type="button">Buscar</button>
+      <button class="btn" id="btnBackup" type="button">BACKUP</button>
+      <button class="btn" id="btnSettings" type="button">Ajustes</button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <section class="panel" id="searchPanel" hidden>
+      <div class="panel-row">
+        <label class="field">
+          <span>Buscar texto</span>
+          <input id="q" type="search" placeholder="nota, población, ubicación..." autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span>Estado</span>
+          <select id="statusFilter">
+            <option value="all">Todos</option>
+            <option value="pending">Pendientes</option>
+            <option value="done">Realizadas</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Orden</span>
+          <select id="sortBy">
+            <option value="updated_desc">Última modificación</option>
+            <option value="limit_asc">Fecha límite (asc)</option>
+            <option value="limit_desc">Fecha límite (desc)</option>
+            <option value="note_asc">Fecha nota (asc)</option>
+            <option value="note_desc">Fecha nota (desc)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="panel-row">
+        <label class="field">
+          <span>Filtrar por</span>
+          <select id="dateField">
+            <option value="none">Sin fecha</option>
+            <option value="fechaNota">Fecha de la nota</option>
+            <option value="fechaLimite">Fecha límite</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Desde</span>
+          <input id="dateFrom" type="date" />
+        </label>
+
+        <label class="field">
+          <span>Hasta</span>
+          <input id="dateTo" type="date" />
+        </label>
+
+        <div class="panel-actions">
+          <button class="btn btn-secondary" id="btnClearFilters" type="button">Limpiar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="list-toolbar">
+      <div class="list-left">
+        <label class="checkbox">
+          <input id="selectAll" type="checkbox" />
+          <span>Seleccionar todo</span>
+        </label>
+        <span class="muted" id="countInfo">0</span>
+      </div>
+      <div class="list-right">
+        <button class="btn btn-secondary" id="btnPrintSelected" type="button">Imprimir selección</button>
+        <button class="btn btn-secondary" id="btnPrintFiltered" type="button">Imprimir filtro</button>
+      </div>
+    </section>
+
+    <section id="list" class="task-list" aria-live="polite"></section>
+
+    <button class="fab" id="fabNew" type="button" aria-label="Nuevo registro">
+      +
+    </button>
+  </main>
+
+  <!-- Modal: Nuevo/Editar -->
+  <dialog class="modal" id="recordModal">
+    <form method="dialog" class="modal-card" id="recordForm">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="recordTitle">Nuevo registro</div>
+          <div class="modal-subtitle">Campos opcionales · Fotos múltiples</div>
+        </div>
+        <button class="icon-btn" id="recordClose" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="recordId" />
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Fecha de la nota</span>
+            <input id="fechaNota" type="date" />
+          </label>
+
+          <label class="field">
+            <span>Fecha límite de ejecución</span>
+            <input id="fechaLimite" type="date" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Población</span>
+            <input id="poblacion" type="text" placeholder="(opcional)" />
+          </label>
+
+          <label class="field">
+            <span>Ubicación</span>
+            <div class="row">
+              <input id="ubicacion" type="text" placeholder="(opcional)" />
+              <button class="btn btn-tertiary" id="btnGPS" type="button">GPS</button>
+            </div>
+            <div class="hint">El botón GPS rellena lat,long si el navegador lo permite.</div>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Ubicación interna</span>
+          <input id="ubicacionInterna" type="text" placeholder="portal, planta, puerta..." />
+        </label>
+
+        <label class="field">
+          <span>Nota</span>
+          <textarea id="nota" rows="5" placeholder="Escribe la nota o tarea..."></textarea>
+        </label>
+
+        <div class="grid-2">
+          <label class="checkbox cardish">
+            <input id="pendiente" type="checkbox" />
+            <span>Pendiente</span>
+          </label>
+
+          <label class="checkbox cardish">
+            <input id="realizado" type="checkbox" />
+            <span>Realizado</span>
+          </label>
+        </div>
+
+        <div class="photo-block">
+          <div class="photo-header">
+            <div>
+              <div class="photo-title">Fotos</div>
+              <div class="photo-subtitle">Añade 1 o varias</div>
+            </div>
+            <label class="btn btn-tertiary" for="fotosInput">Añadir fotos</label>
+            <input id="fotosInput" type="file" accept="image/*" multiple hidden />
+          </div>
+
+          <div id="photoGrid" class="photo-grid"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnDelete" type="button" hidden>Borrar</button>
+        <div class="spacer"></div>
+        <button class="btn btn-secondary" id="btnCancel" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="btnSave" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Backup -->
+  <dialog class="modal" id="backupModal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">BACKUP</div>
+          <div class="modal-subtitle">Exportar / importar JSON · Copiar / pegar · Fichero · Imprimir</div>
+        </div>
+        <button class="icon-btn" id="backupClose" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="backup-grid">
+          <div class="backup-card">
+            <div class="backup-title">Exportar</div>
+            <div class="backup-actions">
+              <button class="btn btn-secondary" id="btnExportToText" type="button">Generar JSON</button>
+              <button class="btn btn-secondary" id="btnCopyJSON" type="button">Copiar</button>
+              <button class="btn btn-secondary" id="btnDownloadJSON" type="button">Crear fichero</button>
+            </div>
+            <label class="field">
+              <span>JSON</span>
+              <textarea id="exportArea" rows="10" placeholder="Pulsa “Generar JSON”"></textarea>
+            </label>
+          </div>
+
+          <div class="backup-card">
+            <div class="backup-title">Importar</div>
+            <div class="backup-actions">
+              <label class="btn btn-secondary" for="importFile">Importar fichero</label>
+              <input id="importFile" type="file" accept="application/json" hidden />
+              <button class="btn btn-secondary" id="btnImportFromText" type="button">Importar pegado</button>
+              <button class="btn btn-tertiary" id="btnSample" type="button">Ejemplo</button>
+            </div>
+            <label class="field">
+              <span>Pega aquí el JSON</span>
+              <textarea id="importArea" rows="10" placeholder='Pega el JSON aquí y pulsa “Importar pegado”'></textarea>
+            </label>
+            <div class="hint danger">Importar reemplaza los datos actuales.</div>
+          </div>
+        </div>
+
+        <div class="backup-card">
+          <div class="backup-title">Imprimir</div>
+          <div class="backup-actions">
+            <button class="btn btn-secondary" id="btnPrintFromBackupSelected" type="button">Imprimir selección</button>
+            <button class="btn btn-secondary" id="btnPrintFromBackupFiltered" type="button">Imprimir filtro</button>
+          </div>
+          <div class="hint">Usa también los botones de imprimir en la pantalla principal.</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="backupOk" type="button">Cerrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Ajustes -->
+  <dialog class="modal" id="settingsModal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Ajustes</div>
+          <div class="modal-subtitle">5 formas de visualización</div>
+        </div>
+        <button class="icon-btn" id="settingsClose" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="theme-grid">
+          <button class="theme-tile" data-theme="BLANCO" type="button">
+            <span class="swatch swatch-white"></span>
+            <span>BLANCO</span>
+          </button>
+          <button class="theme-tile" data-theme="NEGRO" type="button">
+            <span class="swatch swatch-black"></span>
+            <span>NEGRO</span>
+          </button>
+          <button class="theme-tile" data-theme="VERDE" type="button">
+            <span class="swatch swatch-green"></span>
+            <span>VERDE</span>
+          </button>
+          <button class="theme-tile" data-theme="AMARILLO" type="button">
+            <span class="swatch swatch-yellow"></span>
+            <span>AMARILLO</span>
+          </button>
+          <button class="theme-tile" data-theme="ROJO" type="button">
+            <span class="swatch swatch-red"></span>
+            <span>ROJO</span>
+          </button>
+        </div>
+
+        <div class="hint">El tema se guarda en este dispositivo.</div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="settingsOk" type="button">Cerrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
